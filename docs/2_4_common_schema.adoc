@@ -888,25 +888,25 @@ Each <<Dimension>> element specifies the size of one dimension of the array:
 The <<variability>> of the dimension size is <<constant>> in this case.
 
 - If the <<valueReference>> attribute of the <<Dimension>> element is present, it defines the size of this dimension to be the value of the variable with the value reference given by the <<valueReference>> attribute.
-The referenced variable must be a variable of type `<UInt64>`, and must either be a constant (i.e. with <<variability>> = <<constant>>) or a <<structuralParameter,`structural parameter`>> (i.e. with <<causality>> = <<structuralParameter>>).
+The referenced variable must be a variable of type `<UInt64>`, and must either be a constant (i.e. with <<variability>> = <<constant>>) or a <<structuralParameter>> (i.e. with <<causality>> = <<structuralParameter>>).
 The <<variability>> of the dimension size is in this case the <<variability>> of the referenced variable.
-A <<structuralParameter,`structural parameter`>> must be a variable of type `<UInt64>` only if it is referenced in <<Dimension>>.
+A <<structuralParameter>> must be a variable of type `<UInt64>` only if it is referenced in <<Dimension>>.
 
 These two options are mutually exclusive, i.e., for each <<Dimension>> element either a <<start>> attribute or a <<valueReference>> attribute can be supplied, but not both.
 However different <<Dimension>> sizes for the same variable may be specified using different mechanisms by having different <<variability>> attributes.
 
 All initial dimension sizes (defined by <<start>> values either directly or indirectly in the <<fmiModelDescription>>) must be positive integers (i.e. not zero), so that no dimension is initially vanished.
 
-NOTE: This allows importers to ignore <<structuralParameter,`structural parameters`>> because their <<start>> values reflect the internal default settings of <<structuralParameter,`structural parameters`>>.
+NOTE: This allows importers to ignore <<structuralParameter>>s because their <<start>> values reflect the internal default settings of <<structuralParameter>>s.
 If we allowed 0 dimension sizes for initial values, tools that do not even care about changing dimension sizes would need to be able to handle vanishing arrays.
 
 [NOTE]
 ====
 Example: +
 The variable `V` is a floating point vector parameter.
-The length of the vector depends on the <<structuralParameter,`structural parameter`>> `len`, connected via the `valueReference = "100"`.
+The length of the vector depends on the <<structuralParameter>> `len`, connected via the `valueReference = "100"`.
 The default length of the vector is 7.
-This length can be changed in <<ConfigurationMode>> because the <<variability>> of the <<structuralParameter,`structural parameter`>> `len` is <<fixed>>.
+This length can be changed in <<ConfigurationMode>> because the <<variability>> of the <<structuralParameter>> `len` is <<fixed>>.
 The values of `V` can be changed whenever <<tunable>> parameters can be changed.
 
 [source, xml]
@@ -915,15 +915,15 @@ include::examples/structural_parameter_example.xml[tags=structuralParameter]
 ----
 ====
 
-Changes to dimension sizes are constrained by the `min`/`max` attributes of the referenced <<structuralParameter,`structural parameters`>>, which can be any non-negative integer, including zero.
-Specifying a minimum size of zero on a <<structuralParameter,`structural parameter`>> allows any related dimension sizes to be changed to zero in <<ConfigurationMode>> or <<ReconfigurationMode>>, thus causing the respective array size to go to zero, which leaves the respective array variable without any active elements.
+Changes to dimension sizes are constrained by the `min`/`max` attributes of the referenced <<structuralParameter>>s, which can be any non-negative integer, including zero.
+Specifying a minimum size of zero on a <<structuralParameter>> allows any related dimension sizes to be changed to zero in <<ConfigurationMode>> or <<ReconfigurationMode>>, thus causing the respective array size to go to zero, which leaves the respective array variable without any active elements.
 
 The actual dimension sizes of arrays are also constrained by the importer, due to memory and addressing constraints:
 Since the API functions to access variables and their values are constrained to `size_t` individual elements, platforms with addresses of less than 64-bit width will not be able to access elements beyond their addressing limits, neither will they be able to allocate enough memory or address space to represent such arrays.
 For these reasons implementations must take platform-specific constraints into account when changing dimension sizes, and must be prepared to handle the inability of the FMU to adjust to the desired sizes during <<ConfigurationMode>> or <<ReconfigurationMode>>.
 
 Changing any dimension of a variable in <<ConfigurationMode>> or <<ReconfigurationMode>> invalidates the variable's current value (including its <<start>> value).
-Changing one <<structuralParameter,`structural parameter`>> might affect dimension sizes of several variables.
+Changing one <<structuralParameter>> might affect dimension sizes of several variables.
 
 ===== Alias variables
 
@@ -1033,9 +1033,9 @@ The actual value may be inquired with <<get-and-set-variable-values,`fmi3Get{Var
 [[structuralParameter,`structuralParameter`]]
 `= structuralParameter`: The variable value can only be changed in <<ConfigurationMode>> or <<ReconfigurationMode>>.
 The <<start>> attribute is mandatory.
-A <<structuralParameter,`structural parameter`>> must not have a <<Dimension>> element.
-A <<structuralParameter,`structural parameter`>> may be referenced in <<Dimension>> elements.
-If a <<structuralParameter,`structural parameter`>> is referenced in <<Dimension>> elements, it must be of type `<UInt64>` and its <<start>> attribute must be larger than 0.
+A <<structuralParameter>> must not have a <<Dimension>> element.
+A <<structuralParameter>> may be referenced in <<Dimension>> elements.
+If a <<structuralParameter>> is referenced in <<Dimension>> elements, it must be of type `<UInt64>` and its <<start>> attribute must be larger than 0.
 The `min` attribute might still be 0.
 
 The default of <<causality>> is <<local>>. +
@@ -1061,7 +1061,7 @@ Values of this enumeration are:
 
 [[fixed,`fixed`]]
 `= fixed`: The value of the variable is fixed in super mode <<Initialized>>, in other words, after <<fmi3ExitInitializationMode>> was called the variable value does not change anymore.
-The default for variables of causality `parameter`, `structural parameter` or `calculated parameter` is `fixed`.
+The default for variables of causality `parameter`, `structuralParameter` or `calculated parameter` is `fixed`.
 
 [[tunable,`tunable`]]
 `= tunable`: The value of the variable is constant between events (ME and CS if <<EventMode>> is supported) and between communication points (CS and SE).
@@ -1151,7 +1151,7 @@ For example, an <<input>> Clock could be a clocked variable of another (<<input>
 .2+h|<<variability>>
 7+^h|<<causality>>
 
-^|<<structuralParameter,`structural Parameter`>>
+^|<<structuralParameter>>
 ^|<<parameter>>
 ^|<<calculatedParameter,`calculated Parameter`>>
 ^|<<input>>
@@ -1338,7 +1338,7 @@ Instead, this is a short hand notation for:
 . Stop the simulation at an event instant (usually, a <<step event>>, in other words, after a successful integration step).
 
 . Change the values of the <<tunable>> (structural) <<parameter,`parameters`>>.
-For <<tunable>> <<structuralParameter,`structural parameters`>>, the <<ReconfigurationMode>> must be entered before and left afterwards.
+For <<tunable>> <<structuralParameter>>s, the <<ReconfigurationMode>> must be entered before and left afterwards.
 
 . Compute all <<parameter,`parameters`>> (and sizes of variables, <<continuous-state,continuous states>>, <<derivative,`derivatives`>>, event indicators, ...) that depend on the <<tunable>> (structural) <<parameter,`parameters`>>.
 
@@ -1511,7 +1511,7 @@ If <<initial>> is not present in a type that can have that attribute, its value 
 .2+^h|<<variability>>
 7+^h|<<causality>>
 
-^|<<structuralParameter,`structural Parameter`>>
+^|<<structuralParameter>>
 ^|<<parameter>>
 ^|<<calculatedParameter,`calculated Parameter`>>
 ^|<<input>>
