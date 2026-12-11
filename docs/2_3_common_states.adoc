@@ -1,36 +1,36 @@
 === State Machine and Semantics [[common-state-machine]]
 
 To define allowed calling sequences of FMI functions, state machines are used.
-Each state of the state machine corresponds to a certain phase of a simulation.
-All interface types share a number of states in their respective state machines.
-This chapter describes these common states used in at least two of the interface types.
-State-machine states specific to a single interface type will be described in their respective chapters.
+Each mode of the state machine corresponds to a certain phase of a simulation.
+All interface types share a number of modes in their respective state machines.
+This chapter describes these common modes used in at least two of the interface types.
+State-machine modes specific to a single interface type will be described in their respective chapters.
 
-[[each-state-description]]
-Each state description lists the governing equations and actions and the corresponding API functions influencing these equations in a table (not defining the calling order), and also lists the allowed function calls and usage restrictions.
+[[each-mode-description]]
+Each mode description lists the governing equations and actions and the corresponding API functions influencing these equations in a table (not defining the calling order), and also lists the allowed function calls and usage restrictions.
 
-.Common calling sequence for C functions of common states for at least two of the interface types.
+.Common calling sequence for C functions of common modes for at least two of the interface types.
 [#figure-common-state-machine]
 image::images/state-machines-common-states.svg[width=900]
 
 The state machine is given here as UML 2.0 state machine.
 If a transition is labeled with one or more function names (for example, <<fmi3EnterInitializationMode>>, <<fmi3EnterEventMode>>), the transition is taken if the function call returns successfully (not `NULL` for <<fmi3Instantiate>> or <<fmi3OK>> and <<fmi3Warning>> for all other functions).
-This way, importer and FMU can determine in which state the FMU is.
+This way, importer and FMU can determine in which mode the FMU is.
 
 [NOTE]
 ====
-The state machine diagram shown above does not represent all states within the superstates, nor does it depict all transitions between states.
-In particular, the <<Initialized>> super state encompasses different substates and transitions that vary depending on the specific interface variant (Model Exchange, Co-Simulation, or Scheduled Execution).
-Additional transitions from and to the <<Initialized>> state are defined in the respective chapters for each interface type.
+The state machine diagram shown above does not represent all modes within the supermodes, nor does it depict all transitions between modes.
+In particular, the <<Initialized>> super mode encompasses different submodes and transitions that vary depending on the specific interface variant (Model Exchange, Co-Simulation, or Scheduled Execution).
+Additional transitions from and to the <<Initialized>> mode are defined in the respective chapters for each interface type.
 ====
 
-==== Super State: FMU State Settable [[FMUStateSettable,*FMU State Settable*]]
+==== Super Mode: FMU State Settable [[FMUStateSettable,*FMU State Settable*]]
 
-The state <<FMUStateSettable>> is entered when any of the following functions is called: <<fmi3InstantiateModelExchange>>, <<fmi3InstantiateCoSimulation>> and <<fmi3InstantiateScheduledExecution>>.
-The state is left by either calling <<fmi3FreeInstance>> or when any of the functions called during <<FMUStateSettable>> returns <<fmi3Fatal>>.
-If any function called in super state <<FMUStateSettable>> returns <<fmi3Error>>, the FMU enters state <<Terminated>>.
+The mode <<FMUStateSettable>> is entered when any of the following functions is called: <<fmi3InstantiateModelExchange>>, <<fmi3InstantiateCoSimulation>> and <<fmi3InstantiateScheduledExecution>>.
+The mode is left by either calling <<fmi3FreeInstance>> or when any of the functions called during <<FMUStateSettable>> returns <<fmi3Fatal>>.
+If any function called in super mode <<FMUStateSettable>> returns <<fmi3Error>>, the FMU enters mode <<Terminated>>.
 
-Allowed Function Calls to enter this Super State::
+Allowed Function Calls to enter this Super Mode::
 
 [[fmi3InstantiateModelExchange,`fmi3InstantiateModelExchange`]]
 Function `fmi3InstantiateModelExchange`::
@@ -219,7 +219,7 @@ include::../headers/fmi3FunctionTypes.h[tags=Reset]
 ----
 +
 Is called by the importer to reset the FMU after a simulation run.
-The FMU goes into the same state as if <<fmi3Instantiate>> would have been called.
+The FMU goes into the same mode as if <<fmi3Instantiate>> would have been called.
 All variables have their default values.
 Before starting a new run <<fmi3EnterInitializationMode>> has to be called.
 
@@ -242,14 +242,14 @@ Function <<fmi3SerializeFMUState>>::
 Function <<fmi3DeserializeFMUState>>::
 All these allowed functions are described in <<get-set-fmu-state>>.
 
-==== State: Instantiated [[Instantiated,*Instantiated*]]
+==== Mode: Instantiated [[Instantiated,*Instantiated*]]
 
-In the state <<Instantiated>> the FMU can do one-time initializations and allocate memory.
+In the mode <<Instantiated>> the FMU can do one-time initializations and allocate memory.
 
 [#table-math-instantiated]
 [cols="2,1",options="header"]
 |====
-|<<each-state-description,Equations and Actions>>
+|<<each-mode-description,Equations and Actions>>
 |Functions Influencing Equations
 
 |Set variables latexmath:[(\mathbf{v}_{\mathit{initial=exact}}] or latexmath:[\mathbf{v}_{\mathit{initial=approx}})] and latexmath:[\mathbf{v}_{\mathit{variability \neq constant}}]
@@ -271,7 +271,7 @@ This function can be called for variables with <<variability>> latexmath:[\neq] 
 +
 [NOTE]
 ====
-<<input,Inputs>> latexmath:[\mathbf{u}], <<parameter,parameters>> latexmath:[\mathbf{p}] and continuous-time <<state,states>> latexmath:[\mathbf{x}_{c,\mathit{initial=exact}}] are included here.
+<<input,Inputs>> latexmath:[\mathbf{u}], <<parameter,parameters>> latexmath:[\mathbf{p}] and <<continuous-state,continuous states>> latexmath:[\mathbf{x}_{c,\mathit{initial=exact}}] are included here.
 ====
 +
 The intention is to set <<start>> and guess values for these variables.
@@ -297,16 +297,16 @@ Function `fmi3GetNumberOfContinuousStates`::
 include::../headers/fmi3FunctionTypes.h[tags=GetNumberOfContinuousStates]
 ----
 +
-This function returns the number of <<state,continuous states>>. +
+This function returns the number of <<continuous-state,continuous states>>. +
 This function can only be called in Model Exchange.
 
-* Argument `nContinuousStates` points to the `size_t` variable that will receive the number of <<state,states>>.
+* Argument `nContinuousStates` points to the `size_t` variable that will receive the number of <<continuous-state,continuous states>>.
 
 +
 The initial value of `nContinuousStates` is the sum of the sizes of the variables referenced by the <<ContinuousStateDerivative>> elements.
-The number of <<state,continuous states>> might change if a variable representing a state has a <<Dimension>> element that references a <<structuralParameter,`structural parameter`>> (see <<ConfigurationMode>> and <<ReconfigurationMode>>).
-<<fmi3GetNumberOfContinuousStates>> must be called after such <<structuralParameter,`structural parameters`>> changed.
-As long as no <<structuralParameter,`structural parameters`>> changed, the number of states is given in the <<modelDescription.xml>>, alleviating the need to call this function.
+The number of <<continuous-state,continuous states>> might change if a variable representing a continuous state has a <<Dimension>> element that references a <<structuralParameter,`structural parameter`>> (see <<ConfigurationMode>> and <<ReconfigurationMode>>).
+<<fmi3GetNumberOfContinuousStates>> can be called after such <<structuralParameter,`structural parameters`>> changed.
+As long as no <<structuralParameter,`structural parameters`>> changed, the number of continuous states is given in the <<modelDescription.xml>>, alleviating the need to call this function.
 
 [[fmi3GetNumberOfEventIndicators,`fmi3GetNumberOfEventIndicators`]]
 Function `fmi3GetNumberOfEventIndicators`::
@@ -324,7 +324,7 @@ This function can only be called in Model Exchange.
 +
 The initial value of `nEventIndicators` is the sum of the sizes of the variables referenced by the <<EventIndicator>> elements.
 The number of <<state-event,event indicators>> might change if a variable related to <<state-event,event indicators>> has a <<Dimension>> that references a <<structuralParameter,`structural parameter`>>  (see <<ConfigurationMode>> and <<ReconfigurationMode>>).
-<<fmi3GetNumberOfEventIndicators>> must be called after such <<structuralParameter,`structural parameters`>> changed.
+<<fmi3GetNumberOfEventIndicators>> can be called after such <<structuralParameter,`structural parameters`>> changed.
 As long as no <<structuralParameter,`structural parameters`>> changed, the number of event indicators is given in the <<modelDescription.xml>>, alleviating the need to call this function.
 
 [[fmi3EnterInitializationMode,`fmi3EnterInitializationMode`]]
@@ -335,7 +335,7 @@ Function `fmi3EnterInitializationMode`::
 include::../headers/fmi3FunctionTypes.h[tags=EnterInitializationMode]
 ----
 +
-Changes state to <<InitializationMode>>.
+Changes mode to <<InitializationMode>>.
 
 * [[toleranceDefined,`toleranceDefined`]]`toleranceDefined` and
 * [[tolerance,`tolerance`]]`tolerance` depend on the interface type:
@@ -368,18 +368,18 @@ See <<fmi3GetNumberOfVariableDependencies>>.
 Function <<fmi3GetVariableDependencies>>::
 See <<fmi3GetVariableDependencies>>.
 
-==== State: Initialization Mode [[InitializationMode,*Initialization Mode*]]
+==== Mode: Initialization Mode [[InitializationMode,*Initialization Mode*]]
 
 The <<InitializationMode>> is used by the simulation algorithm to compute consistent initial conditions for the overall system.
 Equations are active to determine the initial FMU state, as well as all <<output,`outputs`>> (and optionally other variables exposed by the exporting tool).
 Artificial or real algebraic loops over connected FMUs in <<InitializationMode>> may be handled by using appropriate numerical algorithms.
 
-In <<InitializationMode>>, the FMU computes initial values at the start time latexmath:[t_{\mathit{start}}] using function latexmath:[\mathbf{f}_{\mathit{start}}], not present in the other modes, for example, equations to define the <<start>> value for a <<state>> or for the derivative of a <<state>>.
+In <<InitializationMode>>, the FMU computes initial values at the start time latexmath:[t_{\mathit{start}}] using function latexmath:[\mathbf{f}_{\mathit{init}}], not present in the other modes, for example, equations to define the <<start>> value for a <<continuous-state>> or for the derivative of a <<continuous-state>>.
 
 [#table-math-initializationMode]
 [cols="2,1",options="header"]
 |====
-|<<each-state-description,Equations and Actions>>
+|<<each-mode-description,Equations and Actions>>
 |Functions Influencing Equations
 
 |Set variables latexmath:[\mathbf{v}_{\mathit{initial=exact}}]
@@ -414,7 +414,7 @@ This function can be called for variables with <<variability>> latexmath:[\neq] 
 +
 [NOTE]
 ====
-<<input,Inputs>> latexmath:[\mathbf{u}], <<parameter,parameters>> latexmath:[\mathbf{p}] and continuous-time <<state,states>> latexmath:[\mathbf{x}_{c,\mathit{initial=exact}}] are included here.
+<<input,Inputs>> latexmath:[\mathbf{u}], <<parameter,parameters>> latexmath:[\mathbf{p}] and <<continuous-state,continuous states>> latexmath:[\mathbf{x}_{c,\mathit{initial=exact}}] are included here.
 ====
 
 Functions <<get-and-set-variable-values,`fmi3Get{VariableType}`>>::
@@ -439,7 +439,7 @@ include::../headers/fmi3FunctionTypes.h[tags=GetContinuousStates]
 +
 Return the current continuous state vector.
 +
-* Return argument `continuousStates` contains the values for each <<state,continuous state>> with the same convention for the order as defined for <<fmi3SetContinuousStates>>.
+* Return argument `continuousStates` contains the values for each <<continuous-state,continuous state>> with the same convention for the order as defined for <<fmi3SetContinuousStates>>.
 
 * Argument `nContinuousStates` is the size of the `continuousStates` vector.
 
@@ -451,22 +451,22 @@ Function `fmi3GetNominalsOfContinuousStates`::
 include::../headers/fmi3FunctionTypes.h[tags=GetNominalsOfContinuousStates]
 ----
 +
-Return the nominal values of the continuous <<state,states>>.
+Return the nominal values of the <<continuous-state,continuous states>>.
 This function can only be called in Model Exchange.
 
-* Return argument `nominals` contains the nominal values for each <<state,continuous state>> with the same convention for the order as defined for <<fmi3SetContinuousStates>>.
-If the FMU does not have information about the nominal value of a continuous <<state>> `i`, a nominal value `nominals[i] = 1.0` should be returned.
+* Return argument `nominals` contains the nominal values for each <<continuous-state,continuous state>> with the same convention for the order as defined for <<fmi3SetContinuousStates>>.
+If the FMU does not have information about the nominal value of a <<continuous-state,continuous state>> `i`, a nominal value `nominals[i] = 1.0` should be returned.
 It is required that `nominals[i] > 0.0`.
 
 * Argument `nContinuousStates` is the size of the `nominals` vector.
 
 +
-This function should always be called after calling function <<fmi3UpdateDiscreteStates>>, if `nominalsOfContinuousStatesChanged = fmi3True`, since then the nominal values of the continuous <<state,states>> have changed
+This function should always be called after calling function <<fmi3UpdateDiscreteStates>>, if `nominalsOfContinuousStatesChanged = fmi3True`, since then the nominal values of the <<continuous-state,continuous states>> have changed
 
 +
 [NOTE]
 ====
-for example, because the mapping of the continuous <<state,states>> to variables has changed because of internal <<dynamic-state-selection>>.
+for example, because the mapping of the <<continuous-state,continuous states>> to variables has changed because of internal <<dynamic-state-selection>>.
 ====
 
 Function <<fmi3GetDirectionalDerivative>>::
@@ -499,7 +499,7 @@ include::../headers/fmi3FunctionTypes.h[tags=ExitInitializationMode]
 ----
 
 +
-Changes the state to
+Changes the mode to
 
  * Model Exchange: <<EventMode>>
  * Co-Simulation:
@@ -513,14 +513,14 @@ See <<fmi3GetNumberOfVariableDependencies>>.
 Function <<fmi3GetVariableDependencies>>::
 See <<fmi3GetVariableDependencies>>.
 
-==== Super State: Initialized [[Initialized,*Initialized*]]
+==== Super Mode: Initialized [[Initialized,*Initialized*]]
 
-This super state is entered by the FMU when <<fmi3ExitInitializationMode>> is called.
+This super mode is entered by the FMU when <<fmi3ExitInitializationMode>> is called.
 
 [#table-math-initialized]
 [cols="2,1",options="header"]
 |====
-|<<each-state-description,Equations and Actions>>
+|<<each-mode-description,Equations and Actions>>
 |Functions Influencing Equations
 
 |Activate termination equations latexmath:[\mathbf{f}_{\mathit{term}}].
@@ -541,9 +541,9 @@ include::../headers/fmi3FunctionTypes.h[tags=Terminate]
 ----
 
 +
-Changes state to <<Terminated>>.
+Changes mode to <<Terminated>>.
 
-==== State: Event Mode [[EventMode,*Event Mode*]]
+==== Mode: Event Mode [[EventMode,*Event Mode*]]
 
 In <<EventMode>> all continuous-time, discrete-time equations and active model partitions are evaluated.
 <<algebraic-loops,Algebraic loops>> active during <<EventMode>> are solved by <<event-iteration>>.
@@ -568,7 +568,7 @@ There are multiple kinds of events that require a transition to <<EventMode>>:
 [#table-math-event-mode]
 [cols="5,2",options="header"]
 |====
-|<<each-state-description,Equations and Actions>>
+|<<each-mode-description,Equations and Actions>>
 |Functions Influencing Equations
 
 |Set <<tunable>> <<parameter,`parameters`>> latexmath:[\mathbf{p}_{\mathit{variability = tunable}}]
@@ -613,7 +613,7 @@ a|
 * latexmath:[(\mathbf{T}_{\mathit{interval}}) := \mathbf{f}_{\mathit{update}}({}^\bullet\mathbf{x}_{c+d}, \mathbf{u}_{c+d}, \mathbf{p}, {}^\bullet\mathbf{b}, t)]
 * latexmath:[(\mathbf{T}_{\mathit{next}}) := \mathbf{f}_{\mathit{update}}({}^\bullet\mathbf{x}_{c+d}, \mathbf{u}_{c+d}, \mathbf{p}, {}^\bullet\mathbf{b}, t)]
 * For each clocked variable of a type other than <<Clock>> with at least one active associated Clock, establish its <<last-completed-clocked-value,last completed value>>.
-Evaluate any missing values and reevaluate any values that are no longer valid for the converged arguments, Clock activations, and corresponding discrete states.
+Evaluate any missing values and reevaluate any values that are no longer valid for the converged arguments, Clock activations, and corresponding <<discrete-state,discrete states>>.
 * Update previous values of discrete states: latexmath:[{}^\bullet\mathbf{x}_d := \mathbf{x}_d].
 * Update previous values of <<buffers>>: latexmath:[{}^\bullet\mathbf{b} := \mathbf{b}].
 * Deactivate active clocks and respective model partitions.
@@ -633,7 +633,7 @@ a|
 Allowed Function Calls::
 
 Function <<get-and-set-variable-values,`fmi3Set{VariableType}`>>::
-This function can be called for variables with <<causality>> = <<input>>, <<causality>> = <<parameter>> and <<variability>> = <<tunable>>, and -- in Model Exchange only -- <<state,continuous-time states>> with <<reinit>> = `false`.
+This function can be called for variables with <<causality>> = <<input>>, <<causality>> = <<parameter>> and <<variability>> = <<tunable>>, and -- in Model Exchange only -- <<continuous-state,continuous states>> with <<reinit>> = `false`.
 
 Functions <<get-and-set-variable-values,`fmi3Get{VariableType}`>>::
 Getting variables might trigger <<selective-computation,computations>>.
@@ -699,7 +699,7 @@ Not allowed in Co-Simulation and Scheduled Execution.
 
 Function <<fmi3EvaluateDiscreteStates>>::
 This function may only be called if `providesEvaluateDiscreteStates` (<<providesEvaluateDiscreteStatesME,ME>>/<<providesEvaluateDiscreteStatesCS,CS>>) is `true`.
-It evaluates latexmath:[\mathbf{f}_{\mathit{disc}}], computing the current discrete states.
+It evaluates latexmath:[\mathbf{f}_{\mathit{disc}}], computing the current <<discrete-state,discrete states>>.
 Calling this function is optional and the FMU must not rely on it being called.
 <<fmi3UpdateDiscreteStates>> evaluates latexmath:[\mathbf{f}_{\mathit{disc}}] implicitly if this call is omitted or if results needed at the end of the super-dense time instant are missing or invalid for the converged arguments and Clock activations (see <<table-math-event-mode>>).
 +
@@ -726,14 +726,14 @@ include::../headers/fmi3FunctionTypes.h[tag=UpdateDiscreteStates]
 * When <<terminateSimulationUDS,`terminateSimulation = fmi3True`>>, the FMU requests to stop the simulation.
 
 [[nominalsOfContinuousStatesChanged,`nominalsOfContinuousStatesChanged`]]
-* If argument `nominalsOfContinuousStatesChanged = fmi3True`, then at least one nominal value of the <<state,states>> has changed and can be inquired with <<fmi3GetNominalsOfContinuousStates>>. +
+* If argument `nominalsOfContinuousStatesChanged = fmi3True`, then at least one nominal value of the <<continuous-state,continuous states>> has changed and can be inquired with <<fmi3GetNominalsOfContinuousStates>>. +
 This argument is only valid in Model Exchange.
 
 [[valuesOfContinuousStatesChanged,`valuesOfContinuousStatesChanged`]]
 * If argument `valuesOfContinuousStatesChanged = fmi3True`, then at least one continuous state has changed its value because it was re-initialized (see <<reinit>>). +
 
 +
-The new values of the <<state,states>> can be inquired with <<fmi3GetContinuousStates>> or individually for each state for which <<reinit, `reinit = true`>> by calling `fmi3GetFloat64`. +
+The new values of the <<continuous-state,continuous states>> can be inquired with <<fmi3GetContinuousStates>> or individually for each continuous state for which <<reinit, `reinit = true`>> by calling `fmi3GetFloat64`. +
 This argument is only valid in Model Exchange.
 
 [[nextEventTimeDefined,`nextEventTimeDefined`]]
@@ -754,7 +754,7 @@ The user can improve time settings of the importer to alleviate the issues.
 If another (e.g. <<state-event>>) event happens before that <<nextEventTime>>, the previous definition of <<nextEventTime>> becomes obsolete.
 
 Function <<fmi3EnterConfigurationMode>>::
-<<fmi3EnterConfigurationMode>> changes state to <<ReconfigurationMode>> in Model Exchange.
+<<fmi3EnterConfigurationMode>> changes mode to <<ReconfigurationMode>> in Model Exchange.
 <<fmi3EnterConfigurationMode>> must not be called if the FMU contains no <<tunable>> <<structuralParameter,`structural parameters`>> (i.e. with <<causality>>= <<structuralParameter>> and <<variability>> = <<tunable>>).
 
 [[fmi3EnterContinuousTimeMode,`fmi3EnterContinuousTimeMode`]]
@@ -783,7 +783,7 @@ See <<fmi3GetNumberOfVariableDependencies>>.
 Function <<fmi3GetVariableDependencies>>::
 See <<fmi3GetVariableDependencies>>.
 
-==== State: Configuration Mode [[ConfigurationMode,*Configuration Mode*]]
+==== Mode: Configuration Mode [[ConfigurationMode,*Configuration Mode*]]
 
 The <<ConfigurationMode>> allows setting <<structuralParameter, `structural parameters`>> for example to resize array variables.
 <<fmi3EnterConfigurationMode>> must not be called if the FMU contains no <<structuralParameter,`structural parameter`>>.
@@ -791,7 +791,7 @@ The <<ConfigurationMode>> allows setting <<structuralParameter, `structural para
 [#table-math-configurationMode]
 [cols="2a,1a",options="header"]
 |====
-|<<each-state-description,Equations and Actions>>
+|<<each-mode-description,Equations and Actions>>
 |Functions Influencing Equations
 
 |Set latexmath:[\mathbf{v}_{\mathit{causality=structuralParameter}}]
@@ -816,17 +816,17 @@ Function `fmi3ExitConfigurationMode`::
 include::../headers/fmi3FunctionTypes.h[tags=ExitConfigurationMode]
 ----
 +
-Exits the <<ConfigurationMode>> and returns to state <<Instantiated>>.
+Exits the <<ConfigurationMode>> and returns to mode <<Instantiated>>.
 
-==== State: Reconfiguration Mode [[ReconfigurationMode,*Reconfiguration Mode*]]
+==== Mode: Reconfiguration Mode [[ReconfigurationMode,*Reconfiguration Mode*]]
 
 The <<ReconfigurationMode>> allows setting <<tunable>> <<structuralParameter, `structural parameters`>> for example to resize array variables during the simulation.
-This state must not be entered, if the FMU contains no <<tunable>> <<structuralParameter,`structural parameters`>>.
+This mode must not be entered, if the FMU contains no <<tunable>> <<structuralParameter,`structural parameters`>>.
 
 [#table-math-reconfigurationMode]
 [cols="2a,1a",options="header"]
 |====
-|<<each-state-description,Equations and Actions>>
+|<<each-mode-description,Equations and Actions>>
 |Functions Influencing Equations
 
 |Set latexmath:[\mathbf{v}_{\mathit{causality=structuralParameter}}]
@@ -846,13 +846,13 @@ Function <<fmi3ExitConfigurationMode>>::
 Function <<get-and-set-variable-values,`fmi3Set{VariableType}`>>::
 Only for variables with <<causality>> = <<structuralParameter>> and <<variability>> = <<tunable>>.
 
-==== State: Terminated [[Terminated,*Terminated*]]
-In this state, the final values of all variables at the final time of a simulation can be retrieved.
+==== Mode: Terminated [[Terminated,*Terminated*]]
+In this mode, the final values of all variables at the final time of a simulation can be retrieved.
 
 [#table-math-terminated]
 [cols="1,1a",options="header"]
 |====
-|<<each-state-description,Equations and Actions>>
+|<<each-mode-description,Equations and Actions>>
 |Functions Influencing Equations
 
 |latexmath:[(\mathbf{y}_{c+d}, \mathbf{\dot{x}}_c, \mathbf{x}_{c+d}, \mathbf{z}, \mathbf{w}_{c+d}) := \mathbf{f}_{\mathit{term}}({}^\bullet\mathbf{x}_{c+d}, \mathbf{u}_{c+d}, \mathbf{p}, t)]
