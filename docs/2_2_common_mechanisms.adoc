@@ -413,7 +413,9 @@ If an API function takes multiple value references, the serialized variables are
 ===== Getting and Setting Variable Values [[get-and-set-variable-values]]
 
 Restrictions for setting and getting of variables with certain types, causalities and variabilities are defined in the state machine and state descriptions (see <<common-state-machine>> for common states, <<state-machine-model-exchange>> for Model Exchange, <<state-machine-co-simulation>> for Co-Simulation, and <<state-machine-scheduled-execution>> for Scheduled Execution).
-In addition to those state-specific restrictions, setting and getting of <<clocked-variable,clocked variables>> is only allowed during <<EventMode>> when their respective Clocks are active, and during <<InitializationMode>> irrespective of Clock activation status.
+For Model Exchange and Co-Simulation, <<clocked-variable,clocked variables>> may only be set or queried in <<InitializationMode>> and <<EventMode>>, subject to the state-specific restrictions.
+In <<InitializationMode>>, access is independent of Clock activation.
+In <<EventMode>>, access to a clocked variable requires at least one of its associated Clocks to be active, except for get calls allowed by <<last-completed-clocked-value>>.
 
 The variable <<ModelVariables,type>> defined in the <<modelDescription.xml>> determines the function <<get-and-set-variable-values,`fmi3Get/Set{VariableType}`>> (see also <<VariableType,`{VariableType}`>> and <<VariableTypeExclClock,`{VariableTypeExclClock}`>>) that must be used for accessing the respective variable values.
 To set or inquire variables of type <<figure-schema-Enumeration,`Enumeration`>>, `fmi3SetInt64` and `fmi3GetInt64` must be used. +
@@ -424,7 +426,7 @@ Since C allows negative values for enumerations, signed integers are used.
 With enums being defined as int in the programming language C and compilers are free to choose any bit-width for int, 64 bit getters and setters are needed to be platform and compiler agnostic.
 ====
 
-The current values of the variables may be inquired with the following functions:
+The values of the variables may be inquired with the following functions:
 
 [source, C]
 ----
@@ -472,6 +474,8 @@ Exceptions:
 
 * Variables of type Clock must be deactivated during <<fmi3UpdateDiscreteStates>> by the FMU.
 * By setting the complete <<get-set-fmu-state,FMU state>> using <<fmi3SetFMUState>>, all variables are potentially changed.
+
+In <<EventMode>>, an allowed read of a clocked variable whose associated Clocks are all inactive returns the <<last-completed-clocked-value,last completed value>> even if a later setter call changed the value.
 
 All strings passed as arguments to `fmi3SetString`, as well as all binary values passed as arguments to `fmi3SetBinary`, must be copied during these function calls by the FMU, because there is no guarantee of the lifetime of strings or binary values, when these functions return.
 
@@ -949,7 +953,8 @@ Separating latexmath:[\mathbf{f}_{\mathit{disc}}] from latexmath:[\mathbf{f}_{\m
 ====
 
 The discrete-time variables latexmath:[\mathbf{x}_k] and latexmath:[\mathbf{y}_k] are called clocked variables.
-Clocked variables latexmath:[\mathbf{v}_k] can acquire new values and can be queried only when their Clock latexmath:[k] is active, except during <<InitializationMode>>.
+In <<EventMode>>, clocked variables latexmath:[\mathbf{v}_k] acquire values for the current super-dense time instant when an associated Clock is active.
+See <<get-and-set-variable-values>> for the access rules.
 
 [NOTE]
 ====
@@ -975,8 +980,7 @@ Output clocks may depend on input Clocks and other variables.
 Such <<dependencies>> are declared in the <<ModelStructure>>.
 A Clock latexmath:[k] depends on a Clock or variable latexmath:[v] if an activation or the value of latexmath:[v] may cause an activation of latexmath:[k] during the same super-dense time instant.
 
-Declaring a variable as <<clocked-variable,clocked variable>> using the <<clocks>> attribute declares that such a clocked variable can only be <<get-and-set-variable-values,accessed>> when one of the referenced Clocks is active.
-This also holds for <<clocked-variable,clocked variables>> of type <<Clock>>.
+The activation of the Clocks referenced by the <<clocks>> attribute determines <<get-and-set-variable-values,access to the clocked variable>> in <<EventMode>>.
 The association between a clocked variable and its Clocks is expressed solely by the <<clocks>> attribute and must not be repeated as a <<dependencies,dependency>> in the <<ModelStructure>>.
 
 [NOTE]
@@ -989,6 +993,29 @@ The Clocks referenced by the <<clocks>> attribute and the variables listed in <<
 ====
 Prior to FMI 3.0.3, the standard did not unambiguously define whether the association between a <<clocked-variable,clocked variable>> and its Clocks had to be repeated as a <<dependencies,dependency>> in the <<ModelStructure>>.
 This has been clarified in this version of the standard to allow only one possibility: this association is expressed solely by the <<clocks>> attribute and must not be listed as a <<dependencies,dependency>>.
+====
+
+====== Getting Clocked Variables with Inactive Clocks [[last-completed-clocked-value]]
+
+In <<EventMode>>, if none of a <<clocked-variable,clocked variable>>'s associated Clocks is active, the importer may call `fmi3Get{VariableTypeExclClock}` for that variable if it has a last completed value.
+The getter must return the value that `fmi3Get{VariableTypeExclClock}` would have returned at the end of the most recent super-dense time instant in which <<fmi3UpdateDiscreteStates>> deactivated at least one of the variable's associated Clocks.
+<<fmi3UpdateDiscreteStates>> determines this value from the converged arguments, the converged Clock activations, and the corresponding discrete states before updating previous values or deactivating the Clocks (see <<table-math-event-mode>>).
+The FMU must provide this value even if the importer did not query the variable during that instant.
+Retrieving the last completed value does not activate a Clock or evaluate the requested variable for the current super-dense time instant.
+
+The last completed value is unavailable until the first such deactivation.
+It becomes unavailable after <<fmi3Reset>> or when setting a <<structuralParameter,structural parameter>> in <<ConfigurationMode>> or <<ReconfigurationMode>> changes any of the variable's dimensions.
+A Clock activation withdrawn before the end of a super-dense time instant does not contribute a last completed value.
+
+If the FMU supports <<canGetAndSetFMUState>>, the saved <<FMUState>> must contain the information needed to restore each last completed value and its availability.
+<<fmi3SetFMUState>> restores both from the saved <<FMUState>>, including when restoration changes the variable's dimensions.
+
+[NOTE]
+====
+Suppose a clocked output is associated with Clocks `A` and `B` and its value is `6` at the end of an instant in which only `A` is active.
+After <<fmi3UpdateDiscreteStates>> deactivates `A`, a getter returns `6` while both Clocks are inactive, even if an input to the output has changed.
+If `B` is active in the next instant, a getter returns the current value for that instant.
+When <<fmi3UpdateDiscreteStates>> deactivates `B`, the value from that instant becomes the last completed value.
 ====
 
 ===== Clocks specific API
@@ -1407,7 +1434,8 @@ include::examples/snippets.c[tags=AlgebraicLoop3]
 
 When solving algebraic loops in <<EventMode>>, limitations to variable manipulations declared with attribute <<canHandleMultipleSetPerTimeInstant>> must be observed.
 
-A dependency declared in <<dependencies>> between <<clocked-variable,clocked variables>> contributes to an algebraic loop only when the variables involved can be accessed at the same super-dense time instant, that is, when their respective <<clocks>> are active at that super-dense time instant.
+A dependency declared in <<dependencies>> between <<clocked-variable,clocked variables>> contributes to an algebraic loop only when each variable has at least one associated Clock active at the same super-dense time instant.
+A <<last-completed-clocked-value,last completed value>> returned while all associated Clocks are inactive does not depend on values set for the current super-dense time instant.
 
 [NOTE]
 ====
